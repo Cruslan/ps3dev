@@ -1,0 +1,33 @@
+From: Cruslan <147114339+Cruslan@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 20:52:00 +0300
+Subject: [PATCH] librsx: read second burst from &value[16] in SetVertexProgramConstants
+---
+diff --git a/ppu/librsx/commands_impl.h b/ppu/librsx/commands_impl.h
+index 282916d..02a1c59 100644
+--- a/ppu/librsx/commands_impl.h
++++ b/ppu/librsx/commands_impl.h
+@@ -810,7 +810,7 @@ void RSX_FUNC(SetVertexProgramConstants)(gcmContextData *context,u32 start,u32 c
+ 		RSX_CONTEXT_CURRENTP[1] = loadAt;
+ 
+ 		RSX_MEMCPY(&RSX_CONTEXT_CURRENTP[2],value,sizeof(f32)*16);
+-		RSX_MEMCPY(&RSX_CONTEXT_CURRENTP[18],value,sizeof(f32)*16);
++		RSX_MEMCPY(&RSX_CONTEXT_CURRENTP[18],&value[16],sizeof(f32)*16);
+ 		RSX_CONTEXT_CURRENTP += 34;
+ 		value += 32;
+ 	}
+@@ -818,13 +818,8 @@ void RSX_FUNC(SetVertexProgramConstants)(gcmContextData *context,u32 start,u32 c
+ 	if (rest) {
+ 		RSX_CONTEXT_CURRENTP[0] = RSX_METHOD(NV40TCL_VP_UPLOAD_CONST_ID,rest + 1);
+ 		RSX_CONTEXT_CURRENTP[1] = start + (loop<<3);
+-		RSX_CONTEXT_CURRENTP += 2;
+-
+-		for(i=0;i < rest;i++) {
+-			RSX_CONTEXT_CURRENTP[0] = *value;
+-			RSX_CONTEXT_CURRENTP++;
+-			value++;
+-		}
++		RSX_MEMCPY(&RSX_CONTEXT_CURRENTP[2],value,sizeof(f32)*rest);
++		RSX_CONTEXT_CURRENTP += 2 + rest;
+ 	}
+ 
+ 	RSX_CONTEXT_CURRENT_END(reserve);

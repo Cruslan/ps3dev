@@ -1,0 +1,35 @@
+From: Cruslan <147114339+Cruslan@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 20:52:00 +0300
+Subject: [PATCH] librsx: resolve buffer offset, bound wait loop, and rewind current in ResetCommandBuffer
+---
+diff --git a/ppu/librsx/buffer_impl.h b/ppu/librsx/buffer_impl.h
+index bb13d0c..fb5458d 100644
+--- a/ppu/librsx/buffer_impl.h
++++ b/ppu/librsx/buffer_impl.h
+@@ -1,13 +1,22 @@
+ void RSX_FUNC(ResetCommandBuffer)(gcmContextData *context)
+ {
+-	u32 offset = 0x1000;			// init state offset;
+-	RSX_FUNC(SetJumpCommand)(context,offset);
++	u32 offset = 0;
++	u32 spins = 0;
++	if (gcmAddressToOffset(context->begin, &offset) != 0)
++		offset = 0x1000;
+ 
+-	__sync();
++	RSX_FUNC(SetJumpCommand)(context, offset);
++	RSX_FUNC(FlushBuffer)(context);
+ 
+ 	gcmControlRegister volatile *ctrl = gcmGetControlRegister(context);
++	while(ctrl->get != offset && spins < 100000) {
++		usleep(30);
++		spins++;
++	}
++
++	__sync();
+ 	ctrl->put = offset;
+-	while(ctrl->get!=offset) usleep(30);
++	context->current = context->begin;
+ }
+ 
+ void RSX_FUNC(FlushBuffer)(gcmContextData *context)

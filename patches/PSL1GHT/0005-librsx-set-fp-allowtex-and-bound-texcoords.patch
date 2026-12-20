@@ -1,0 +1,38 @@
+From: Cruslan <147114339+Cruslan@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 20:52:00 +0300
+Subject: [PATCH] librsx: bound texcoords loop and set allowTex bit in LoadFragmentProgramLocation
+---
+diff --git a/ppu/librsx/commands_impl.h b/ppu/librsx/commands_impl.h
+index 282916d..48f9162 100644
+--- a/ppu/librsx/commands_impl.h
++++ b/ppu/librsx/commands_impl.h
+@@ -663,7 +663,7 @@ void RSX_FUNC(LoadFragmentProgramLocation)(gcmContextData *context,const rsxFrag
+ 	texcoords = fp->texCoordsInputMask;
+ 	texcoord2D = fp->texCoords2D;
+ 	centroid = fp->texCoordsCentroid;
+-	for(i=0;texcoords;i++) {
++	for(i=0; i<8 && texcoords; i++) {
+ 		if(texcoords&1) {
+ 			RSX_CONTEXT_CURRENT_BEGIN(2);
+ 			RSX_CONTEXT_CURRENTP[0] = RSX_METHOD(NV40TCL_TEX_COORD_CONTROL(i),1);
+@@ -675,10 +675,16 @@ void RSX_FUNC(LoadFragmentProgramLocation)(gcmContextData *context,const rsxFrag
+ 		centroid >>= 1;
+ 	}
+ 
+-	RSX_CONTEXT_CURRENT_BEGIN(2);
+-	RSX_CONTEXT_CURRENTP[0] = RSX_METHOD(NV40TCL_FP_CONTROL,1);
+-	RSX_CONTEXT_CURRENTP[1] = __rsxFragmentProgramControl(program);
+-	RSX_CONTEXT_CURRENT_END(2);
++	{
++		u32 fpcontrol = __rsxFragmentProgramControl(program);
++		if(fp->texCoordsInputMask)
++			fpcontrol |= (1 << 15);
++
++		RSX_CONTEXT_CURRENT_BEGIN(2);
++		RSX_CONTEXT_CURRENTP[0] = RSX_METHOD(NV40TCL_FP_CONTROL,1);
++		RSX_CONTEXT_CURRENTP[1] = fpcontrol;
++		RSX_CONTEXT_CURRENT_END(2);
++	}
+ }
+ 
+ void RSX_FUNC(UpdateFragmentProgramLocation)(gcmContextData *context,u32 offset,u32 location)

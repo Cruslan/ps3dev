@@ -1,0 +1,16 @@
+From: Cruslan <147114339+Cruslan@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 20:52:00 +0300
+Subject: [PATCH] rsx: define GCM_TEXTURE_FORMAT_A8L8 alias in gcm_sys.h
+---
+diff --git a/ppu/include/rsx/gcm_sys.h b/ppu/include/rsx/gcm_sys.h
+index 18876f2..4ef9b74 100644
+--- a/ppu/include/rsx/gcm_sys.h
++++ b/ppu/include/rsx/gcm_sys.h
+@@ -284,6 +284,7 @@
+ #define GCM_TEXTURE_FORMAT_R5G6B5A1					23
+ /*! \brief texture color format is two 16-bit unsigned values compressed to two 8-bit values */
+ #define GCM_TEXTURE_FORMAT_COMPRESSED_HILO8			24
++#define GCM_TEXTURE_FORMAT_A8L8						24
+ /*! \brief texture color format is two 16-bit signed values compressed to two 8-bit values */
+ #define GCM_TEXTURE_FORMAT_COMPRESSED_HILO8_S8		25
+ /*! \brief texture color format is four 16-bit float values */
