@@ -12,12 +12,6 @@ jobs:
           - runner: ubuntu-latest
             os: linux
 
-          - runner: macos-15-intel
-            os: macos
-
-          - runner: macos-26
-            os: macos
-
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -38,17 +32,6 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           sudo apt-get -y install gcc libelf-dev autoconf automake bison flex make texinfo patch wget zlib1g-dev libtool-bin bzip2 pkg-config libssl-dev
-
-      - name: Install MacOS requirements
-        if: matrix.os == 'macos'
-        shell: bash
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
-          HOMEBREW_NO_ENV_HINTS: 1
-        run: |
-          eval "$(brew shellenv)"
-          brew install autoconf automake openssl libelf ncurses zlib gmp wget pkg-config texinfo
 
       - name: Download PS3DEV Toolchain
         env:
@@ -112,4 +95,4 @@ jobs:
         run: |
           TAG="nightly-$(date -u +%Y-%m-%d)"
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" artifacts/*.tar.gz --target ${{ GITHUB.SHA }} -t "$TAG" --prerelease
+          gh release create "$TAG" artifacts/*.tar.gz --target "${{ github.sha }}" -t "$TAG" --prerelease

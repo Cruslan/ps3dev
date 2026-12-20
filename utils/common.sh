@@ -101,10 +101,11 @@ apply_patches() {
             heading "Applying $(basename "$patch_file") to $(basename "$target_dir")"
             if git -C "$target_dir" apply --check "$patch_file" >/dev/null 2>&1; then
                 git -C "$target_dir" apply "$patch_file"
+            elif git -C "$target_dir" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
+                printf "Info: %s is already applied to %s; skipping.\n" "$(basename "$patch_file")" "$(basename "$target_dir")"
             else
-                patch -d "$target_dir" -p1 --forward < "$patch_file" || {
-                    printf "Warning: %s could not be cleanly applied (may already be merged).\n" "$(basename "$patch_file")"
-                }
+                patch -d "$target_dir" -p1 --forward < "$patch_file" || \
+                    fail "Patch $(basename "$patch_file") failed to apply cleanly to $(basename "$target_dir")."
             fi
         done
     fi

@@ -15,12 +15,12 @@ All patches are designed to be cleanly applicable via `git apply <patch>` or GNU
   * **Fix**: Wraps user-supplied callback handlers in `__get_opd32` to guarantee valid 32-bit entry addresses and TOC pointers when the command buffer wraps.
 
 * **`0002-librsx-cgcomp-fix-rsx-gpu-hangs-and-pointer-overflow.patch`**:
+  * **Status (`PSL1GHT @ 8f7a257`)**: Rebased onto upstream after the `cgcomp` → `rsx-cgc` migration. Upstream already fixed `rsxContextCallback` volatile/FPR/VMX clobbers in `rsx_function_macros.h` and `SetTimeStamp` (`GCM_ZPASS_PIXEL_CNT`; the legacy `0x10` flag raised hardware exception `0x106`), so those hunks and the removed `tools/cgcomp` hunk were dropped.
   * **Root Cause 1**: Pointer scaling overflow in `rsxSetupContextData`. Because `addr` is typed as `const u32*`, standard C pointer arithmetic (`addr + alignedSize`) scales by `sizeof(u32)` (4x byte count), placing `context->end` 4x beyond the allocated boundary and defeating wrap detection.
-  * **Root Cause 2**: Fragment programs with texture sampling require the `allowTex` (bit 15 / `0x8000`) control bit set in `m_nFPControl` and `LoadFragmentProgramLocation`. Missing bit 15 caused RSX GPU hangs on hardware.
-  * **Root Cause 3**: Second burst in `SetVertexProgramConstants` erroneously read from `value` instead of `&value[16]`.
-  * **Root Cause 4**: `SetTimeStamp` wrote outside packet bounds (`currenp[2]` instead of `[1]`).
-  * **Root Cause 5**: `rsxContextCallback` lacked volatile register clobbers in inline assembly, leading GCC 13+ to corrupt registers across indirect calls.
-  * **Root Cause 6**: Added missing H.264 codec defines in `vdec.h`.
+  * **Root Cause 2**: `LoadFragmentProgramLocation` omits the `allowTex` (bit 15 / `0x8000`) control bit when `fp->texCoordsInputMask` is non-zero and does not bound the loop to 8 texcoords. Missing bit 15 caused RSX GPU hangs on hardware.
+  * **Root Cause 3**: Duplicate `NV40TCL_VIEWPORT_OFFSET` packet in `SetViewport` (24 → 15 words), and second burst in `SetVertexProgramConstants` erroneously read from `value` instead of `&value[16]` (plus `RSX_MEMCPY` for `rest`).
+  * **Root Cause 4**: Syncs `rsxSetUserCallback` to `gGcmContext->callback` when initialized, adds missing H.264 fields in `vdec.h`, and restores `GCM_TEXTURE_FORMAT_A8L8` in `gcm_sys.h`.
+  * **Root Cause 5**: Updates `ResetCommandBuffer` in `buffer_impl.h` to resolve the real offset via `gcmAddressToOffset`, flush, and rewind `context->current` back to `context->begin`.
 
 * **`0003-librsx-buffer-reset-spin-timeout-and-sync.patch`**:
   * **Root Cause**: `ResetCommandBuffer` spun infinitely in a `while(ctrl->get != offset)` loop without a timeout or memory barrier when RSX experienced FIFO desync.
