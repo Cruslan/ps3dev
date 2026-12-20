@@ -2,6 +2,10 @@ name: PS3 SDK Release
 
 on: [ push, pull_request, workflow_dispatch ]
 
+concurrency:
+  group: ps3-sdk-release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ${{ matrix.runner }}
