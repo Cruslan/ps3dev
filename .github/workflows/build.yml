@@ -64,14 +64,6 @@ jobs:
         run: |
           ./build-all.sh 3
 
-      - name: Diagnose libmikmod download on failure
-        if: failure()
-        run: |
-          curl -sI --max-time 10 https://mikmod.raphnet.net/files/libmikmod-3.1.11.tar.gz | head -n 20 || true
-          for f in build/ps3libraries/archives/libmikmod-3.1.11.tar.gz*; do
-            [ -f "$f" ] && ls -lh "$f" && file "$f" && head -c 500 "$f" && echo ""
-          done
-
       - name: Build Package
         run: |
            tar -zcvf ps3dev-${{ matrix.os }}-${{ runner.arch }}.tar.gz ps3dev/
